@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web基礎クイズ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --border:    #2a2e3f;
+      --accent:    #5b6ef5;
+      --accent2:   #a78bfa;
+      --correct:   #34d399;
+      --wrong:     #f87171;
+      --text:      #e8eaf0;
+      --muted:     #7b82a0;
+      --tag-bg:    #1e2235;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      line-height: 1.1;
+      background: linear-gradient(135deg, var(--text) 40%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      width: 100%;
+      max-width: 640px;
+      margin-bottom: 32px;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 640px;
+      position: relative;
+    }
+    .topic-tag {
+      display: inline-block;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--accent2);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+    .question-text {
+      font-size: clamp(16px, 2.5vw, 20px);
+      font-weight: 700;
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    /* Choices */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice-btn {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      text-align: left;
+      padding: 14px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      line-height: 1.5;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #151828;
+      transform: translateX(2px);
+    }
+    .choice-btn .idx {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 20px;
+      padding-top: 2px;
+    }
+    .choice-btn.correct {
+      border-color: var(--correct);
+      background: rgba(52, 211, 153, 0.07);
+    }
+    .choice-btn.correct .idx { color: var(--correct); }
+    .choice-btn.wrong {
+      border-color: var(--wrong);
+      background: rgba(248, 113, 113, 0.07);
+    }
+    .choice-btn.wrong .idx { color: var(--wrong); }
+    .choice-btn:disabled { cursor: default; transform: none; }
+
+    /* Explanation */
+    .explanation {
+      display: none;
+      margin-top: 24px;
+      padding: 18px 20px;
+      background: var(--tag-bg);
+      border-left: 3px solid var(--accent2);
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #c5c8db;
+    }
+    .explanation.show { display: block; }
+    .explanation strong { color: var(--accent2); }
+
+    /* Result badge */
+    .result-badge {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .result-badge.show { display: flex; }
+    .result-badge.correct-badge { color: var(--correct); }
+    .result-badge.wrong-badge   { color: var(--wrong); }
+
+    /* Next button */
+    .next-btn {
+      display: none;
+      margin-top: 28px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px 28px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      width: 100%;
+    }
+    .next-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .next-btn.show { display: block; }
+
+    /* Final screen */
+    #final {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    #final.show { display: flex; }
+    .score-ring {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent2) calc(var(--pct) * 1%), var(--border) 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .score-ring::after {
+      content: '';
+      width: 88px;
+      height: 88px;
+      background: var(--surface);
+      border-radius: 50%;
+      position: absolute;
+    }
+    .score-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      position: relative;
+      z-index: 1;
+    }
+    #final h2 {
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 12px;
+    }
+    #final p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+    .retry-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Zen Kaku Gothic New', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px 32px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .retry-btn:hover { border-color: var(--accent); }
+
+    @media (max-width: 500px) {
+      .card { padding: 24px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">// Web Design Quiz</p>
+  <h1>Web基礎クイズ</h1>
+  <p class="subtitle">全5問 · HTML / CSS / UX</p>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span id="progress-text">問題 1 / 5</span>
+    <span id="score-text">正解 0</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+</div>
+
+<div class="card" id="quiz-card">
+  <span class="topic-tag" id="topic-tag"></span>
+  <p class="question-text" id="question-text"></p>
+  <div class="choices" id="choices"></div>
+  <div class="result-badge" id="result-badge"></div>
+  <div class="explanation" id="explanation"></div>
+  <button class="next-btn" id="next-btn"></button>
+</div>
+
+<div id="final">
+  <div class="score-ring" id="score-ring">
+    <span class="score-num" id="final-score"></span>
+  </div>
+  <h2 id="final-title"></h2>
+  <p id="final-msg"></p>
+  <button class="retry-btn" onclick="startQuiz()">もう一度挑戦する</button>
+</div>
+
+<script>
+const questions = [
+  {
+    id: 1,
+    topic: "レスポンシブデザイン",
+    question: "レスポンシブデザインとは何ですか？",
+    choices: [
+      "デザインをアニメーションで動かす技術",
+      "画面サイズに合わせてレイアウトが変わるデザイン手法",
+      "ユーザーのクリックに素早く反応するデザイン",
+      "印刷用に最適化されたデザイン"
+    ],
+    answer: 1,
+    explanation: "スマホ・タブレット・PCなど、見る端末によってレイアウトが自動で変わる設計手法のことです。現代のWebサイトにはほぼ必須の考え方ですよ！"
+  },
+  {
+    id: 2,
+    topic: "相対パス",
+    question: "index.htmlと同じ階層にある「images」フォルダの中のphoto.jpgを読み込むには？",
+    choices: [
+      "../images/photo.jpg",
+      "images/photo.jpg",
+      "/images/photo.jpg",
+      "photo.jpg"
+    ],
+    answer: 1,
+    explanation: "同じ階層のフォルダに入るときは「フォルダ名/ファイル名」と書くだけでOKです！「./images/photo.jpg」でも同じ意味ですが、「./」は省略できます。ちなみに同じフォルダにあるファイルはファイル名だけ（例：style.css）で読み込めますよ！"
+  },
+  {
+    id: 3,
+    topic: "絶対パス",
+    question: "絶対パスってどんなパスのこと？",
+    choices: [
+      "今いる場所からの相対的な位置で書いたパス",
+      "ルート（起点）から全部書いたパス",
+      "インターネット上のURLだけのこと",
+      "拡張子を省略して書いたパス"
+    ],
+    answer: 1,
+    explanation: "絶対パスは「/(ルート)」やhttps://から始まる、場所を全部書いたパスのことです。どこから見ても同じ場所を指せるのが特徴です！"
+  },
+  {
+    id: 4,
+    topic: "ドックタイプ宣言",
+    question: "HTMLファイルの一番上に書く <!DOCTYPE html> は何のためにある？",
+    choices: [
+      "ページのタイトルをブラウザに伝えるため",
+      "CSSを読み込むための宣言",
+      "「これはHTMLだよ」とブラウザに伝えて、正しく表示させるため",
+      "JavaScriptを有効にするための宣言"
+    ],
+    answer: 2,
+    explanation: "ブラウザに「このファイルはHTML Living StandardのHTMLですよ」と伝えるための宣言です。これを書くことで、ブラウザが標準モードでページを正しく解釈してくれます！"
+  },
+  {
+    id: 5,
+    topic: "UI / UX",
+    question: "UIとUXの違いとして正しいのはどれ？",
+    choices: [
+      "UI＝使い心地の体験 / UX＝見た目のデザイン",
+      "UI＝見た目・操作画面のデザイン / UX＝ユーザーが感じる体験全体",
+      "UIもUXも同じ意味で使われる言葉",
+      "UI＝スマホ専用 / UX＝PC専用のデザイン"
+    ],
+    answer: 1,
+    explanation: "UIはボタンや色など「目に見えるデザイン」のこと、UXはそのサービスを使って感じる「体験や満足感」全体のことです。UIはUXを構成する要素のひとつとも言えますね！"
+  }
+];
+
+const ALPHA = ['A', 'B', 'C', 'D'];
+
+let current = 0;
+let score = 0;
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  document.getElementById('final').classList.remove('show');
+  document.getElementById('quiz-card').style.display = 'block';
+  document.querySelector('.progress-wrap').style.display = 'block';
+  updateScore();
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+
+  // Progress
+  document.getElementById('progress-text').textContent = `問題 ${current + 1} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${(current / total) * 100}%`;
+
+  document.getElementById('topic-tag').textContent = q.topic;
+  document.getElementById('question-text').textContent = q.question;
+
+  // Choices
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="idx">${ALPHA[i]}</span><span>${c}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    choicesEl.appendChild(btn);
+  });
+
+  // Reset result & explanation
+  const badge = document.getElementById('result-badge');
+  badge.className = 'result-badge';
+  badge.textContent = '';
+
+  document.getElementById('explanation').className = 'explanation';
+  document.getElementById('explanation').innerHTML = '';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = current < total - 1 ? '次の問題へ →' : '結果を見る';
+}
+
+function selectAnswer(idx) {
+  const q = questions[current];
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.answer;
+  if (isCorrect) score++;
+
+  // Highlight
+  btns[q.answer].classList.add('correct');
+  if (!isCorrect) btns[idx].classList.add('wrong');
+
+  // Badge
+  const badge = document.getElementById('result-badge');
+  if (isCorrect) {
+    badge.className = 'result-badge correct-badge show';
+    badge.innerHTML = '✓ 正解！';
+  } else {
+    badge.className = 'result-badge wrong-badge show';
+    badge.innerHTML = '✗ 不正解…';
+  }
+
+  // Explanation
+  const expEl = document.getElementById('explanation');
+  expEl.innerHTML = `<strong>解説：</strong>${q.explanation}`;
+  expEl.classList.add('show');
+
+  // Next button
+  document.getElementById('next-btn').classList.add('show');
+
+  updateScore();
+}
+
+function updateScore() {
+  document.getElementById('score-text').textContent = `正解 ${score}`;
+}
+
+document.getElementById('next-btn').onclick = () => {
+  current++;
+  if (current < questions.length) {
+    showQuestion();
+  } else {
+    showFinal();
+  }
+};
+
+function showFinal() {
+  document.getElementById('quiz-card').style.display = 'none';
+  document.querySelector('.progress-wrap').style.display = 'none';
+
+  const pct = Math.round((score / questions.length) * 100);
+  const ring = document.getElementById('score-ring');
+  ring.style.setProperty('--pct', pct);
+  document.getElementById('final-score').textContent = `${score}/${questions.length}`;
+
+  let title, msg;
+  if (score === questions.length) {
+    title = '🎉 パーフェクト！';
+    msg = '全問正解です！Web基礎の理解はバッチリですね。この調子でどんどん学んでいきましょう！';
+  } else if (score >= 3) {
+    title = '👏 よくできました！';
+    msg = `${score}問正解です。あと少しで満点！解説を読み返して、ニガテな部分を確認してみましょう。`;
+  } else {
+    title = '💪 もう一度チャレンジ！';
+    msg = `${score}問正解です。解説をじっくり読んで、復習してからもう一度挑戦してみましょう！`;
+  }
+
+  document.getElementById('final-title').textContent = title;
+  document.getElementById('final-msg').textContent = msg;
+
+  // Progress fill to 100%
+  document.getElementById('progress-fill').style.width = '100%';
+
+  document.getElementById('final').classList.add('show');
+}
+
+// Init
+startQuiz();
+</script>
+</body>
+</html>
